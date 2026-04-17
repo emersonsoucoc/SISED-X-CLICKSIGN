@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Preview · Validador de Contratos (Kanban)</title>
+<style>
+  :root {
+    --notary: #162040;
+    --cream:  #f7f5f0;
+    --ink:    #0f1724;
+    --blue:   #2563eb;
+    --blue-dark: #1d4ed8;
+    --crimson: #dc2626;
+    --ledger: #e2e8f0;
+    --muted:  #64748b;
+    --body:   #334155;
+    --green:  #16a34a;
+    --green-bg: #f0fdf4;
+    --amber:  #d97706;
+    --amber-bg: #fffbeb;
+    --red-bg: #fef2f2;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ─── Topbar ─── */
+  .topbar {
+    background: var(--notary);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    color: white;
+  }
+  .brand-name {
+    font-size: 14px; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .brand-divider { color: #4a6fa5; font-weight: 300; }
+  .brand-sub {
+    color: #93b4e0; font-size: 13px; font-weight: 500;
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
+  .search {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: white;
+    padding: 8px 14px 8px 36px;
+    border-radius: 8px;
+    font-size: 13px;
+    width: 260px;
+    outline: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2393b4e0' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 12px center;
+  }
+  .search::placeholder { color: #93b4e0; }
+  .btn-primary {
+    background: var(--blue); color: white;
+    border: none; padding: 9px 18px;
+    border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; gap: 6px;
+    transition: background 0.15s;
+  }
+  .btn-primary:hover { background: var(--blue-dark); }
+
+  /* ─── Filtros ─── */
+  .filters {
+    padding: 16px 32px;
+    display: flex; gap: 10px; align-items: center;
+    border-bottom: 1px solid var(--ledger);
+    background: white;
+    flex-wrap: wrap;
+  }
+  .filter-label {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    margin-right: 4px;
+  }
+  .chip {
+    padding: 6px 12px; font-size: 12px; font-weight: 600;
+    background: #f1f5f9; border: 1px solid var(--ledger);
+    border-radius: 999px; cursor: pointer;
+    color: var(--body);
+    transition: all 0.15s;
+  }
+  .chip:hover { background: #e2e8f0; }
+  .chip.active {
+    background: var(--notary); color: white; border-color: var(--notary);
+  }
+
+  /* ─── Kanban ─── */
+  .board {
+    padding: 20px 32px 40px;
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    align-items: flex-start;
+  }
+  .column {
+    flex: 0 0 300px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(16,30,64,0.06), 0 0 0 1px var(--ledger);
+    display: flex; flex-direction: column;
+    max-height: calc(100vh - 180px);
+  }
+  .col-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--ledger);
+    display: flex; align-items: center; justify-content: space-between;
+    border-radius: 12px 12px 0 0;
+  }
+  .col-header.rascunho  { background: #f8fafc; }
+  .col-header.enviado   { background: #eff6ff; }
+  .col-header.escola    { background: #fef3c7; }
+  .col-header.assinado  { background: #dcfce7; }
+  .col-header.recusado  { background: #fee2e2; }
+  .col-title {
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--ink);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .col-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .col-dot.rascunho { background: #94a3b8; }
+  .col-dot.enviado  { background: var(--blue); }
+  .col-dot.escola   { background: var(--amber); }
+  .col-dot.assinado { background: var(--green); }
+  .col-dot.recusado { background: var(--crimson); }
+  .col-count {
+    background: rgba(0,0,0,0.06);
+    font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 10px;
+    color: var(--body);
+  }
+  .col-body {
+    padding: 10px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
+    flex: 1;
+  }
+  .col-add {
+    padding: 10px 16px;
+    font-size: 12px; color: var(--muted); font-weight: 600;
+    cursor: pointer; border-top: 1px dashed var(--ledger);
+    text-align: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .col-add:hover { color: var(--blue); background: #f8fafc; }
+
+  /* ─── Cards ─── */
+  .card {
+    background: white;
+    border: 1px solid var(--ledger);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: box-shadow 0.15s, transform 0.15s;
+    display: flex; flex-direction: column; gap: 8px;
+    position: relative;
+  }
+  .card:hover {
+    box-shadow: 0 4px 12px rgba(16,30,64,0.12);
+    transform: translateY(-1px);
+  }
+  .card-unit {
+    font-size: 10px; font-weight: 700;
+    color: var(--notary);
+    letter-spacing: 0.05em; text-transform: uppercase;
+    background: #e0e7ff;
+    padding: 2px 6px; border-radius: 4px;
+    display: inline-block; align-self: flex-start;
+  }
+  .card-unit.ped     { background: #fce7f3; color: #9d174d; }
+  .card-unit.horto   { background: #dcfce7; color: #166534; }
+  .card-unit.anglo   { background: #fef3c7; color: #92400e; }
+  .card-title {
+    font-size: 13px; font-weight: 600;
+    color: var(--ink);
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  .card-signer {
+    font-size: 12px; color: var(--body);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .card-avatar {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: white; font-size: 10px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .card-meta {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11px; color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .card-meta span { display: flex; align-items: center; gap: 3px; }
+  .card-badges {
+    display: flex; gap: 4px; flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 4px;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+  .badge.email    { background: #dbeafe; color: #1e40af; }
+  .badge.sms      { background: #fae8ff; color: #86198f; }
+  .badge.whatsapp { background: #dcfce7; color: #166534; }
+  .badge.selfie   { background: #fef3c7; color: #92400e; }
+  .badge.multi    { background: #e0e7ff; color: #3730a3; }
+
+  .progress {
+    display: flex; align-items: center; gap: 8px;
+    padding-top: 4px; border-top: 1px dashed var(--ledger);
+    font-size: 11px;
+  }
+  .sig {
+    display: flex; align-items: center; gap: 3px;
+    font-weight: 600;
+  }
+  .sig-done   { color: var(--green); }
+  .sig-wait   { color: var(--amber); }
+  .sig-none   { color: var(--muted); }
+
+  /* ─── Card-formulário (Novo Envio) ─── */
+  .card-form {
+    cursor: default;
+    border: 2px solid var(--blue);
+    box-shadow: 0 4px 16px rgba(37,99,235,0.15);
+    padding: 14px;
+    gap: 12px;
+  }
+  .card-form:hover { transform: none; }
+  .form-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 2px;
+  }
+  .form-badge {
+    font-size: 10px; font-weight: 700;
+    background: var(--blue); color: white;
+    padding: 3px 8px; border-radius: 4px;
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .form-close {
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: var(--muted);
+    cursor: pointer; border-radius: 4px;
+    font-weight: 300; line-height: 1;
+  }
+  .form-close:hover { background: #f1f5f9; color: var(--crimson); }
+
+  .form-field {
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .form-field label {
+    font-size: 11px; font-weight: 700; color: var(--body);
+    letter-spacing: 0.03em;
+  }
+  .form-field input,
+  .form-field select {
+    padding: 8px 10px;
+    font-size: 12.5px;
+    border: 1px solid var(--ledger);
+    border-radius: 6px;
+    background: white;
+    color: var(--ink);
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-field input:focus,
+  .form-field select:focus { border-color: var(--blue); }
+  .form-hint {
+    font-size: 10.5px; color: var(--muted); margin-top: 1px;
+  }
+  .form-hint strong { color: var(--body); }
+  .form-row {
+    display: flex; gap: 8px;
+  }
+  .form-row .form-field { flex: 1; }
+
+  .mini-drop {
+    border: 1.5px dashed var(--ledger);
+    border-radius: 6px;
+    padding: 6px;
+    background: #fafafa;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .mini-file {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 8px;
+    background: white;
+    border: 1px solid #d1fae5;
+    border-radius: 5px;
+    font-size: 11.5px;
+  }
+  .mini-file-info { flex: 1; overflow: hidden; min-width: 0; }
+  .mini-file-name {
+    display: block; font-weight: 600; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mini-file-size {
+    display: block; font-size: 10px; color: var(--muted);
+  }
+  .mini-x {
+    color: var(--muted); cursor: pointer;
+    font-weight: 700; padding: 0 4px;
+  }
+  .mini-x:hover { color: var(--crimson); }
+  .mini-drop-add {
+    text-align: center; font-size: 11px; font-weight: 600;
+    color: var(--blue); padding: 4px; cursor: pointer;
+  }
+  .mini-drop-add:hover { background: #eff6ff; border-radius: 4px; }
+
+  .form-submit {
+    background: var(--blue); color: white;
+    border: none; padding: 10px;
+    border-radius: 8px;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    transition: background 0.15s;
+    margin-top: 4px;
+  }
+  .form-submit:hover { background: var(--blue-dark); }
+  .form-foot {
+    font-size: 10.5px; color: var(--muted);
+    text-align: center; margin: 0;
+    font-style: italic;
+  }
+
+  .card-placeholder {
+    border: 2px dashed var(--ledger);
+    background: transparent;
+    box-shadow: none;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px; font-weight: 600;
+    padding: 16px;
+    min-height: 52px;
+  }
+  .card-placeholder:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: #eff6ff;
+    transform: none;
+  }
+
+  /* ─── Info box ─── */
+  .info {
+    margin: 16px 32px 0;
+    padding: 12px 16px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    font-size: 13px; color: #1e40af;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .info strong { color: #1e3a8a; }
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="brand">
+    <span class="brand-name">Grupo PED</span>
+    <span class="brand-divider">×</span>
+    <span class="brand-sub">Clicksign</span>
+  </div>
+  <div class="topbar-actions">
+    <input class="search" placeholder="Buscar por signatário, e-mail ou contrato…">
+    <button class="btn-primary">+ Novo envio</button>
+  </div>
+</div>
+
+<!-- Filtros -->
+<div class="filters">
+  <span class="filter-label">Unidade</span>
+  <span class="chip active">Todas</span>
+  <span class="chip">COC Lauro</span>
+  <span class="chip">PED Imbuí</span>
+  <span class="chip">COC Horto</span>
+  <span class="chip">Anglo Lauro</span>
+  <span style="margin:0 12px;color:var(--ledger)">|</span>
+  <span class="filter-label">Autenticação</span>
+  <span class="chip active">Todas</span>
+  <span class="chip">E-mail</span>
+  <span class="chip">SMS</span>
+  <span class="chip">WhatsApp</span>
+  <span class="chip">Biometria</span>
+</div>
+
+<!-- Info -->
+<div class="info">
+  🧭 <span><strong>Preview visual</strong> — cada card é um envelope do Clicksign. O movimento entre colunas acontece automaticamente conforme os webhooks chegam (envio → escola assina → responsável assina → concluído).</span>
+</div>
+
+<!-- Board -->
+<div class="board">
+
+  <!-- Rascunho / Novo envio (formulário no próprio card) -->
+  <div class="column">
+    <div class="col-header rascunho">
+      <span class="col-title"><span class="col-dot rascunho"></span> Novo Envio</span>
+      <span class="col-count">+</span>
+    </div>
+    <div class="col-body">
+
+      <!-- Card-formulário: ocupa o lugar do primeiro card e vira o envio -->
+      <div class="card card-form">
+        <div class="form-header">
+          <span class="form-badge">📝 Rascunho</span>
+          <span class="form-close" title="Descartar">×</span>
+        </div>
+
+        <!-- Unidade -->
+        <div class="form-field">
+          <label>Unidade</label>
+          <select>
+            <option>COC Lauro de Freitas</option>
+            <option disabled>PED Imbuí (em breve)</option>
+            <option disabled>COC Horto Florestal (em breve)</option>
+            <option disabled>Anglo Lauro de Freitas (em breve)</option>
+          </select>
+          <span class="form-hint">Remetente: <strong>contratos@coclauro.com.br</strong></span>
+        </div>
+
+        <!-- PDFs (dropzone compacto) -->
+        <div class="form-field">
+          <label>Contratos (PDF)</label>
+          <div class="mini-drop">
+            <div class="mini-file">
+              <span>📄</span>
+              <div class="mini-file-info">
+                <span class="mini-file-name">Matrícula_2026_JoaoPereira.pdf</span>
+                <span class="mini-file-size">248 KB</span>
+              </div>
+              <span class="mini-x">×</span>
+            </div>
+            <div class="mini-drop-add">+ Adicionar PDF (1/10)</div>
+          </div>
+        </div>
+
+        <!-- Signatário -->
+        <div class="form-field">
+          <label>Nome completo</label>
+          <input type="text" value="João Pereira">
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label>E-mail</label>
+            <input type="email" value="joao.pereira@gmail.com">
+          </div>
+        </div>
+
+        <!-- Autenticação (fixo: Token por E-mail) -->
+        <div class="form-field">
+          <label>Como vai assinar?</label>
+          <div style="padding: 8px 10px; font-size: 12.5px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; color: #334155;">
+            📧 Token por E-mail
+          </div>
+        </div>
+
+        <!-- Botão de envio -->
+        <button class="form-submit">Enviar para Assinatura →</button>
+
+        <p class="form-foot">A escola assinará automaticamente após o envio.</p>
+      </div>
+
+      <!-- Botão "+ Novo envio em paralelo" (abaixo, colapsado) -->
+      <div class="card card-placeholder">
+        <span>+ Novo envio em paralelo</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Enviado / Aguardando assinatura -->
+  <div class="column">
+    <div class="col-header enviado">
+      <span class="col-title"><span class="col-dot enviado"></span> Aguardando Responsável</span>
+      <span class="col-count">4</span>
+    </div>
+    <div class="col-body">
+      <div class="card">
+        <span class="card-unit">COC Lauro</span>
+        <div class="card-title">REVISAR_matrícula_FernandaCorreia.pdf</div>
+        <div class="card-signer">
+          <div class="card-avatar" style="background:linear-gradient(135deg,#0ea5e9,#6366f1)">FC</div>
+          <span>Fernanda Correia · fe.correia@uol.com.br</span>
+        </div>
+        <div class="card-meta">
+          <span>📎 1 PDF</span>
+          <span>📅 Ontem, 16:22</span>
+        </div>
+        <div class="progress">
+          <span class="sig sig-done">✅ Escola</span>
+          <span class="sig sig-wait">⏳ Responsável</span>
+        </div>
+        <div class="card-badges">
+          <span class="badge email">📧 E-mail</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="card-unit horto">COC Horto</span>
+        <div class="card-title">Contrato_ServicosComplementares_2026.pdf</div>
+        <div class="card-signer">
+          <div class="card-avatar" style="background:linear-gradient(135deg,#10b981,#14b8a6)">RA</div>
+          <span>Ricardo Alves · ricardo.a@grupoped.com</span>
+        </div>
+        <div class="card-meta">
+          <span>📎 1 PDF</span>
+          <span>📅 Ontem, 14:08</span>
+        </div>
+        <div class="progress">
+          <span class="sig sig-done">✅ Escola</span>
+          <span class="sig sig-wait">⏳ Responsável</span>
+        </div>
+        <div class="card-badges">
+          <span class="badge sms">📱 SMS</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="card-unit anglo">Anglo Lauro</span>
+        <div class="card-title">3 contratos — Paula Nascimento</div>
+        <div class="card-signer">
+          <div class="card-avatar" style="background:linear-gradient(135deg,#f43f5e,#f97316)">PN</div>
+          <span>Paula Nascimento · paula.n@hotmail.com</span>
+        </div>
+        <div class="card-meta">
+          <span>📎 3 PDFs</span>
+          <span>📅 Hoje, 08:30</span>
+        </div>
+        <div class="progress">
+          <span class="sig sig-done">✅ Escola</span>
+          <span class="sig sig-wait">⏳ Responsável</span>
+        </div>
+        <div class="card-badges">
+          <span class="badge multi">📎 Múltiplos</span>
+          <span class="badge selfie">🧑 Biometria</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="card-unit">COC Lauro</span>
+        <div class="card-title">Termo_Aditivo_BrunoLimas.pdf</div>
+        <div class="card-signer">
+          <div class="card-avatar">BL</div>
+          <span>Bruno Limas · bruno.limas@gmail.com</span>
+        </div>
+        <div class="card-meta">
+          <span>📎 1 PDF</span>
+          <span>📅 12/04, 11:47</span>
+        </div>
+        <div class="progress">
+          <span class="sig sig-done">✅ Escola</span>
+          <span class="sig sig-wait">⏳ Responsável</span>
+        </div>
+        <div class="card-badges">
+          <span class="badge whatsapp">💬 WhatsApp</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Escola assinando (intermediário) -->
+  <div class="column">
+    <div class="col-header escola">
+      <span class="col-title"><span class="col-dot escola"></span> Assinando (Escola)</span>
+      <span class="col-count">1</span>
+    </div>
+    <div class="col-body">
+      <div class="card">
+        <span class="card-unit ped">PED Imbuí</span>
+        <div class="card-title">Contrato_Estagio_AnaJulia.pdf</div>
+        <div class="card-signer">
+          <div class="card-avatar" style="background:linear-gradient(135deg,#8b5cf6,#d946ef)">AJ</div>
+          <span>Ana Júlia · ana.julia@edu.br</span>
+        </div>
+        <div class="card-meta">
+          <span>📎 1 PDF</span>
+          <span>📅 Agora mesmo</span>
+        </div>
+        <div class="progress">
+          <span class="sig sig-wait">⏳ Escola (auto)</span>
+          <span class="sig sig-none">○ Responsável</span>
+        </div>
+        <div class="card-badges">
+          <span class="badge email">📧 E-mail</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assinado -->
+  <div class="column">
+    <div class="col-header assinado">
+      <span class="col-title"><span class="col-dot assinado"></span> Assinado</span>
+      <span class="col-count">8</span>
+    </div>
+    <div class="col-body">
+      <div class="card">
+        <span class="card-unit">COC Lauro</span>
+        <div class="card-title">Matrícula_2026_LucasMartins.pdf</div>
+        <div class="card-signer">
+          <div class="card-avatar" style="background:linear-gradient(135deg,#06b6d4,#3b82f6)">LM</div>
+          <span>Lucas Martins · lucas.m@uol.com</span>
+        </div>
+        <div class="card-meta">
+          <span>📎 1 PDF</span>
+          <span>📅 10/04</span>
+        </div>
+        <div class="progress">
+          <span class="sig sig-done">✅ Escola</span>
+          <span class="sig sig-done">✅ Responsável</span>
+        </div>
+        <div class="card-badges">
+          <span class="badge email">📧 E-mail</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="card-unit horto">COC Horto</span>
+        <div class="card-title">Rematrícula_2026_SofiaMendes.pdf</div>
+        <div class="card-signer">
+          <div class="card-avatar" style="background:linear-gradient(135deg,#14b8a6,#10b981)">SM</div>
+          <span>Sofia Mendes · sofia.mendes@gmail.com</span>
+        </div>
+        <div class="card-meta">
+          <span>📎 1 PDF</span>
+          <span>📅 08/04</span>
+        </div>
+        <div class="progress">
+          <span class="sig sig-done">✅ Escola</span>
+          <span class="sig sig-done">✅ Responsável</span>
+        </div>
+        <div class="card-badges">
+          <span class="badge whatsapp">💬 WhatsApp</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="card-unit anglo">Anglo Lauro</span>
+        <div class="card-title">2 contratos — Carlos Souza</div>
+        <div class="card-signer">
+          <div class="card-avatar" style="background:linear-gradient(135deg,#f59e0b,#dc2626)">CS</div>
+          <span>Carlos Souza · csouza@gmail.com</span>
+        </div>
+        <div class="card-meta">
+          <span>📎 2 PDFs</span>
+          <span>📅 05/04</span>
+        </div>
+        <div class="progress">
+          <span class="sig sig-done">✅ Escola</span>
+          <span class="sig sig-done">✅ Responsável</span>
+        </div>
+        <div class="card-badges">
+          <span class="badge multi">📎 Múltiplos</span>
+          <span class="badge sms">📱 SMS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recusado/Cancelado -->
+  <div class="column">
+    <div class="col-header recusado">
+      <span class="col-title"><span class="col-dot recusado"></span> Recusado / Cancelado</span>
+      <span class="col-count">1</span>
+    </div>
+    <div class="col-body">
+      <div class="card">
+        <span class="card-unit ped">PED Imbuí</span>
+        <div class="card-title">Contrato_Matrícula_RafaelTorres.pdf</div>
+        <div class="card-signer">
+          <div class="card-avatar" style="background:linear-gradient(135deg,#ef4444,#dc2626)">RT</div>
+          <span>Rafael Torres · rafael.t@uol.com.br</span>
+        </div>
+        <div class="card-meta">
+          <span>📎 1 PDF</span>
+          <span>📅 03/04 · Recusado</span>
+        </div>
+        <div class="card-badges">
+          <span class="badge email">📧 E-mail</span>
+          <span class="badge" style="background:#fee2e2;color:#991b1b">❌ Recusado</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
